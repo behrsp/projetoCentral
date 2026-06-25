@@ -1,0 +1,158 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ANALYST
+  ADMIN
+}
+
+enum TicketStatus {
+  PENDENTE
+  EM_ANDAMENTO
+  EM_ESPERA
+  EM_TERCEIRO
+  FINALIZADO
+}
+
+enum ProjectStatus {
+  PENDENTE
+  EM_ANDAMENTO
+  EM_ESPERA
+  EM_TERCEIRO
+  FINALIZADO
+}
+
+model Sector {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  users     User[]
+  tickets   Ticket[]
+  projects  Project[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String
+  email            String    @unique
+  password         String
+  role             Role      @default(USER)
+  sectorId         String?
+  sector           Sector?   @relation(fields: [sectorId], references: [id])
+  createdTickets   Ticket[]  @relation("CreatedTickets")
+  assignedTickets  Ticket[]  @relation("AssignedTickets")
+  createdProjects  Project[] @relation("CreatedProjects")
+  assignedProjects Project[] @relation("AssignedProjects")
+  messages         Message[]
+  projectMessages  ProjectMessage[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Ticket {
+  id          String         @id @default(cuid())
+  title       String
+  description String
+  status      TicketStatus   @default(PENDENTE)
+  solution    String?
+  
+  creatorId   String
+  creator     User           @relation("CreatedTickets", fields: [creatorId], references: [id])
+  
+  analystId   String?
+  analyst     User?          @relation("AssignedTickets", fields: [analystId], references: [id])
+  
+  sectorId    String
+  sector      Sector         @relation(fields: [sectorId], references: [id])
+  
+  messages    Message[]
+  attachments Attachment[]
+  
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  content    String
+  isInternal Boolean  @default(false)
+  
+  ticketId   String
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  senderId   String
+  sender     User     @relation(fields: [senderId], references: [id])
+  
+  createdAt  DateTime @default(now())
+}
+
+model Attachment {
+  id        String   @id @default(cuid())
+  fileName  String
+  url       String
+  
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+}
+
+model Project {
+  id              String         @id @default(cuid())
+  title           String
+  description     String
+  isImprovement   Boolean        @default(false)
+  improvementGain String?
+  status          ProjectStatus  @default(PENDENTE)
+  solution        String?
+  
+  creatorId       String
+  creator         User           @relation("CreatedProjects", fields: [creatorId], references: [id])
+  
+  analystId       String?
+  analyst         User?          @relation("AssignedProjects", fields: [analystId], references: [id])
+  
+  sectorId        String
+  sector          Sector         @relation(fields: [sectorId], references: [id])
+  
+  messages        ProjectMessage[]
+  attachments     ProjectAttachment[]
+  
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model ProjectMessage {
+  id         String   @id @default(cuid())
+  content    String
+  isInternal Boolean  @default(false)
+  
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  senderId   String
+  sender     User     @relation(fields: [senderId], references: [id])
+  
+  createdAt  DateTime @default(now())
+}
+
+model ProjectAttachment {
+  id         String   @id @default(cuid())
+  fileName   String
+  url        String
+  
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  createdAt  DateTime @default(now())
+}

@@ -1,0 +1,28 @@
+# Dependency directories
+node_modules/
+**/node_modules/
+
+# Build outputs
+dist/
+**/dist/
+.next/
+**/.next/
+out/
+**/out/
+
+# Environment variables
+.env*
+**/.env*
+!**/.env.example
+
+# Vercel directories
+.vercel/
+**/.vercel/
+
+# Editor/OS directories
+.vscode/
+**/.vscode/
+.DS_Store
+Thumbs.db
+*.local
+*.log

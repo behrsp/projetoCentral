@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/notas-totvs",
+      "destination": "https://notas-totvs.vercel.app/notas-totvs"
+    },
+    {
+      "source": "/notas-totvs/:path*",
+      "destination": "https://notas-totvs.vercel.app/notas-totvs/:path*"
+    },
+    {
+      "source": "/api/invoices",
+      "destination": "https://notas-totvs.vercel.app/api/invoices"
+    },
+    {
+      "source": "/api/invoices/:path*",
+      "destination": "https://notas-totvs.vercel.app/api/invoices/:path*"
+    },
+    {
+      "source": "/invoices/:path*",
+      "destination": "https://notas-totvs.vercel.app/invoices/:path*"
+    },
+    {
+      "source": "/chamados",
+      "destination": "https://chamados-gamma.vercel.app/chamados"
+    },
+    {
+      "source": "/chamados/:path*",
+      "destination": "https://chamados-gamma.vercel.app/chamados/:path*"
+    },
+    {
+      "source": "/info-protheus",
+      "destination": "https://info-protheus-4rtj.vercel.app/info-protheus"
+    },
+    {
+      "source": "/info-protheus/:path*",
+      "destination": "https://info-protheus-4rtj.vercel.app/info-protheus/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
