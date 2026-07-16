@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { TicketStatus } from "@prisma/client";
+import { sendTicketFinalizedEmail } from "@/lib/mail";
 
 async function getSessionUser() {
   const session = await getServerSession(authOptions);
@@ -106,7 +107,31 @@ export async function updateTicketStatus(id: string, status: TicketStatus, solut
         status,
         solution: status === "FINALIZADO" && solution ? solution.trim() : undefined,
       },
+      include: {
+        creator: true,
+        analyst: true,
+        sector: true,
+      },
     });
+
+    if (status === "FINALIZADO" && solution) {
+      const creatorEmail = updated.creator.email;
+      const creatorName = updated.creator.name;
+      const analystName = updated.analyst?.name || user.name || "Analista";
+      const sectorName = updated.sector.name;
+
+      sendTicketFinalizedEmail({
+        toEmail: creatorEmail,
+        toName: creatorName,
+        ticketId: updated.id,
+        ticketTitle: updated.title,
+        solution: solution.trim(),
+        analystName,
+        sectorName,
+      }).catch((err) => {
+        console.error("Erro ao enviar e-mail em segundo plano:", err);
+      });
+    }
 
     revalidatePath("/kanban");
     revalidatePath(`/tickets/${id}`);

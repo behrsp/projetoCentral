@@ -16,6 +16,8 @@ import {
   Download,
   AlertCircle,
   Eye,
+  X,
+  CheckSquare,
 } from "lucide-react";
 import { TicketStatus, Role } from "@prisma/client";
 import { sendTicketMessage, addTicketAttachment } from "@/app/actions/messages";
@@ -51,6 +53,7 @@ interface TicketData {
   title: string;
   description: string;
   status: TicketStatus;
+  solution?: string | null;
   creator: {
     id: string;
     name: string;
@@ -88,6 +91,10 @@ export default function TicketDetailsClient({
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Estados para modal de finalização com solução customizada
+  const [isSolutionModalOpen, setIsSolutionModalOpen] = useState(false);
+  const [solutionText, setSolutionText] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -130,6 +137,12 @@ export default function TicketDetailsClient({
   };
 
   const handleStatusChange = async (newStatus: TicketStatus) => {
+    if (newStatus === "FINALIZADO") {
+      setSolutionText("");
+      setIsSolutionModalOpen(true);
+      return;
+    }
+
     try {
       await updateTicketStatus(ticket.id, newStatus);
       setTicket((prev) => ({
@@ -139,6 +152,28 @@ export default function TicketDetailsClient({
       }));
     } catch (err: any) {
       alert(err.message || "Erro ao alterar status.");
+    }
+  };
+
+  const handleConfirmFinalize = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!solutionText.trim()) return;
+
+    setSending(true);
+    try {
+      await updateTicketStatus(ticket.id, "FINALIZADO", solutionText);
+      setTicket((prev) => ({
+        ...prev,
+        status: "FINALIZADO",
+        solution: solutionText,
+        updatedAt: new Date(),
+      }));
+      setIsSolutionModalOpen(false);
+      setSolutionText("");
+    } catch (err: any) {
+      alert(err.message || "Erro ao finalizar chamado.");
+    } finally {
+      setSending(false);
     }
   };
 
@@ -372,6 +407,17 @@ export default function TicketDetailsClient({
                 <p className="text-slate-400 whitespace-pre-line leading-relaxed">{ticket.description}</p>
               </div>
 
+              {ticket.solution && (
+                <div className="space-y-1.5 p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 my-2">
+                  <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider block">
+                    ✔️ Solução Aplicada
+                  </span>
+                  <p className="text-slate-300 whitespace-pre-line leading-relaxed font-semibold">
+                    {ticket.solution}
+                  </p>
+                </div>
+              )}
+
               <div className="my-2 border-t border-slate-800/80" />
 
               <div className="grid grid-cols-2 gap-3">
@@ -485,6 +531,64 @@ export default function TicketDetailsClient({
           </div>
         </div>
       </div>
+
+      {/* Modal Finalizar Chamado */}
+      {isSolutionModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl relative animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
+                  <CheckSquare className="h-5 w-5 text-emerald-400" />
+                  Finalizar Chamado
+                </h2>
+                <p className="text-xs text-slate-400 mt-1">Descreva o que foi feito para resolver este problema.</p>
+              </div>
+              <button
+                onClick={() => setIsSolutionModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmFinalize} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="solutionText" className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  Descrição da Solução
+                </label>
+                <textarea
+                  id="solutionText"
+                  required
+                  rows={5}
+                  value={solutionText}
+                  onChange={(e) => setSolutionText(e.target.value)}
+                  placeholder="Ex: O sistema foi reiniciado, a configuração da filial foi corrigida e as permissões de banco restabelecidas..."
+                  className="block w-full rounded-xl border border-slate-800 bg-slate-950/60 py-2.5 px-3 text-sm text-slate-100 placeholder-slate-600 outline-none transition-all focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 resize-none"
+                />
+              </div>
+
+              <div className="flex gap-3 justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSolutionModalOpen(false)}
+                  className="px-5 py-2.5 rounded-xl border border-slate-800 text-slate-400 hover:bg-slate-800 text-sm font-semibold transition-all"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={sending || !solutionText.trim()}
+                  className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white shadow-lg transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none"
+                >
+                  {sending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>Confirmar Resolução</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
