@@ -83,7 +83,12 @@ export async function createTicket(data: {
   }
 }
 
-export async function updateTicketStatus(id: string, status: TicketStatus, solution?: string) {
+export async function updateTicketStatus(
+  id: string,
+  status: TicketStatus,
+  solution?: string,
+  sendEmail: boolean = true
+) {
   const user = await getSessionUser();
 
   // Validar se o usuário comum pode modificar status de chamados finalizados (geralmente não, ou apenas se for dele)
@@ -114,7 +119,7 @@ export async function updateTicketStatus(id: string, status: TicketStatus, solut
       },
     });
 
-    if (status === "FINALIZADO" && solution) {
+    if (status === "FINALIZADO" && solution && sendEmail) {
       const creatorEmail = updated.creator.email;
       const creatorName = updated.creator.name;
       const analystName = updated.analyst?.name || user.name || "Analista";

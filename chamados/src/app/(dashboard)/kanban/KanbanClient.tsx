@@ -104,6 +104,7 @@ export default function KanbanClient({
   const [isSolutionModalOpen, setIsSolutionModalOpen] = useState(false);
   const [solutionTicketId, setSolutionTicketId] = useState("");
   const [solutionText, setSolutionText] = useState("");
+  const [sendEmail, setSendEmail] = useState(true);
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,7 +181,7 @@ export default function KanbanClient({
 
     setLoading(true);
     try {
-      await updateTicketStatus(solutionTicketId, "FINALIZADO", solutionText);
+      await updateTicketStatus(solutionTicketId, "FINALIZADO", solutionText, sendEmail);
       setTickets((prev) =>
         prev.map((t) =>
           t.id === solutionTicketId
@@ -191,6 +192,7 @@ export default function KanbanClient({
       setIsSolutionModalOpen(false);
       setSolutionTicketId("");
       setSolutionText("");
+      setSendEmail(true);
     } catch (err: any) {
       alert(err.message || "Erro ao finalizar chamado.");
     } finally {
@@ -612,6 +614,19 @@ export default function KanbanClient({
                   placeholder="Ex: O sistema foi reiniciado, a configuração da filial foi corrigida e as permissões de banco restabelecidas..."
                   className="block w-full rounded-xl border border-slate-800 bg-slate-950/60 py-2.5 px-3 text-sm text-slate-100 placeholder-slate-600 outline-none transition-all focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30 resize-none"
                 />
+              </div>
+
+              <div className="flex items-center gap-2 mt-2 px-1 select-none">
+                <input
+                  type="checkbox"
+                  id="sendEmailKanban"
+                  checked={sendEmail}
+                  onChange={(e) => setSendEmail(e.target.checked)}
+                  className="rounded bg-slate-950 border-slate-800 text-emerald-600 focus:ring-emerald-500/30"
+                />
+                <label htmlFor="sendEmailKanban" className="text-xs font-semibold text-slate-400 cursor-pointer flex items-center gap-1.5">
+                  📧 Enviar e-mail de notificação para o solicitante
+                </label>
               </div>
 
               <div className="flex gap-3 justify-end pt-2">
